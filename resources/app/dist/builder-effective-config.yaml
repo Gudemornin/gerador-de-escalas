@@ -1,0 +1,18 @@
+directories:
+  output: dist
+  buildResources: build
+appId: com.gerador.escalas
+productName: Gerador de Escalas
+npmRebuild: false
+nodeGypRebuild: false
+buildDependenciesFromSource: false
+files:
+  - filter:
+      - '**/*'
+      - '!dist'
+      - '!node_modules'
+win:
+  target: nsis
+  sign: false
+asar: false
+electronVersion: 30.5.1
