@@ -1,0 +1,32 @@
+{
+  "name": "gerador-escalas-gudemornin",
+  "version": "1.2.1",
+  "main": "main.js",
+  "author": "Gustavo de Oliveira Rios",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-packager . GeradorEscalas --platform=win32 --arch=x64 --out=out --overwrite --icon=assets/icon.ico"
+  },
+  "devDependencies": {
+    "electron": "^30.5.1",
+    "electron-builder": "^24.13.3",
+    "electron-packager": "^17.1.2"
+  },
+  "build": {
+    "appId": "com.gerador.escalas",
+    "productName": "Gerador de Escalas",
+    "asar": false,
+    "npmRebuild": false,
+    "nodeGypRebuild": false,
+    "buildDependenciesFromSource": false,
+    "files": [
+      "**/*",
+      "!dist",
+      "!node_modules"
+    ],
+    "win": {
+      "target": "nsis",
+      "sign": false
+    }
+  }
+}

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador de Escalas de Datas</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal:#0d9488;--teal-hover:#0f766e;--teal-light:#ccfbf1;--teal-mid:#5eead4;
+  --amber:#d97706;--amber-light:#fef3c7;--amber-border:#fde68a;
+  --green:#16a34a;--green-light:#dcfce7;--green-border:#bbf7d0;
+  --red:#dc2626;--red-light:#fee2e2;
+  --blue:#2563eb;--blue-light:#dbeafe;--blue-border:#bfdbfe;
+  --text:#111827;--text-muted:#6b7280;--text-hint:#9ca3af;
+  --bg:#ffffff;--surface:#f9fafb;--surface2:#f3f4f6;
+  --border:#e5e7eb;--border-md:#d1d5db;
+  --radius:8px;--radius-lg:12px;--radius-xl:16px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);
+}
+footer { margin-top: 10px; text-align: center;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#e5e7eb;color:var(--text);min-height:100vh;padding:1.5rem;line-height:1.5}
+.app{max-width:680px;margin:0 auto;background:var(--bg);border-radius:var(--radius-xl);box-shadow:var(--shadow);overflow:hidden}
+/* Header */
+.app-header{background:linear-gradient(135deg,var(--teal) 0%,var(--teal-hover) 100%);padding:1.25rem 1.5rem;color:#fff}
+.app-header h1{font-size:17px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.app-header p{font-size:12px;opacity:.75;margin-top:3px}
+/* Tabs */
+.tabs{display:flex;padding:0 1.5rem;background:var(--bg);border-bottom:1px solid var(--border)}
+.tab{position:relative;padding:13px 0;margin-right:28px;font-size:14px;font-weight:500;color:var(--text-muted);background:none;border:none;cursor:pointer;transition:color .15s;white-space:nowrap}
+.tab::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--teal);border-radius:2px 2px 0 0;transform:scaleX(0);transition:transform .2s}
+.tab.active{color:var(--teal)}
+.tab.active::after{transform:scaleX(1)}
+.tab:hover:not(.active){color:var(--text)}
+/* Content */
+.tab-content{padding:1.5rem;display:none}
+.tab-content.active{display:block}
+/* Form */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem}
+.field{margin-bottom:1rem}
+.field-label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.03em}
+.field-hint{font-size:11px;color:var(--text-hint);font-weight:400;text-transform:none;letter-spacing:0;margin-left:4px}
+select,input[type="number"],input[type="text"]{
+  width:100%;padding:9px 11px;border:1px solid var(--border-md);border-radius:var(--radius);
+  font-size:14px;color:var(--text);background:var(--bg);transition:border-color .15s,box-shadow .15s;
+  appearance:none;-webkit-appearance:none;font-family:inherit
+}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+select:focus,input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(13,148,136,.1)}
+/* Custom day checkboxes */
+.custom-days-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.custom-days-grid{display:flex;flex-wrap:wrap;gap:7px}
+.day-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:var(--radius);border:1px solid var(--border-md);background:var(--bg);font-size:13px;font-weight:500;color:var(--text);cursor:pointer;transition:all .15s;user-select:none}
+.day-pill input[type="checkbox"]{width:14px;height:14px;accent-color:var(--teal);cursor:pointer;flex-shrink:0;margin:0}
+.day-pill:has(input:checked){border-color:var(--teal);background:var(--teal-light);color:var(--teal-hover)}
+.day-pill:hover:not(:has(input:checked)){border-color:var(--border-md);background:var(--surface2)}
+/* Buttons */
+.btn-primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;background:var(--teal);color:#fff;border:none;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;transition:background .15s;margin-top:.25rem;font-family:inherit}
+.btn-primary:hover{background:var(--teal-hover)}
+.btn-primary:active{transform:scale(.99)}
+.btn-copy{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;background:var(--bg);color:var(--teal);border:1.5px solid var(--teal);border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
+.btn-copy:hover{background:var(--teal-light)}
+.btn-copy.ok{background:var(--green-light);border-color:var(--green);color:var(--green)}
+/* Result */
+.result-wrap{margin-top:1.5rem;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.result-header{background:var(--surface);padding:.875rem 1.125rem;border-bottom:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.result-body{padding:1.125rem}
+/* Badges */
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;border:1px solid transparent;white-space:nowrap}
+.badge-gray{background:var(--surface2);color:var(--text-muted);border-color:var(--border)}
+.badge-blue{background:var(--blue-light);color:#1e40af;border-color:var(--blue-border)}
+.badge-teal{background:var(--teal-light);color:var(--teal-hover);border-color:var(--teal-mid)}
+.badge-green{background:var(--green-light);color:#14532d;border-color:var(--green-border)}
+.badge-amber{background:var(--amber-light);color:#92400e;border-color:var(--amber-border)}
+/* Stats */
+.stats-row{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+.stat{flex:1;min-width:72px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:9px 10px;text-align:center}
+.stat-num{font-size:22px;font-weight:600;color:var(--text);line-height:1;margin-bottom:2px}
+.stat-label{font-size:11px;color:var(--text-muted);font-weight:500}
+/* Validation */
+.validation{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:1rem}
+.val-header{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border);font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+.val-row{display:flex;align-items:flex-start;gap:8px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.4}
+.val-row:last-child{border-bottom:none}
+.ico-ok{color:#16a34a;font-size:15px;flex-shrink:0;margin-top:1px}
+.ico-err{color:#dc2626;font-size:15px;flex-shrink:0;margin-top:1px}
+.txt-ok{color:var(--text)}
+.txt-err{color:#dc2626;font-weight:500}
+/* Date line */
+.date-line-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.875rem 1rem;margin-bottom:1rem}
+.date-line-lbl{font-size:10px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.date-line-val{font-size:15px;font-weight:500;color:var(--text);line-height:1.7;word-break:break-word}
+/* Chips */
+.chips-wrap{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:.875rem}
+.chip{font-size:12px;padding:4px 9px;border-radius:6px;font-weight:500;border:1px solid transparent}
+.chip-s{background:var(--blue-light);color:#1e40af;border-color:var(--blue-border)}
+.chip-e{background:var(--amber-light);color:#92400e;border-color:var(--amber-border)}
+.chip-h{background:var(--green-light);color:#14532d;border-color:var(--green-border)}
+/* Legend */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:1rem}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted)}
+.leg-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+/* History */
+.hist-month{margin-bottom:1.5rem}
+.hist-month-title{font-size:14px;font-weight:600;color:var(--teal-hover);padding-bottom:8px;border-bottom:2px solid var(--teal-light);margin-bottom:10px}
+.hist-card{border:1px solid var(--border);border-radius:var(--radius);padding:.875rem;margin-bottom:8px;background:var(--bg)}
+.hist-badges{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px}
+.hist-dates{font-size:13px;color:var(--text);line-height:1.7;word-break:break-word}
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--text-muted)}
+.empty-icon{font-size:36px;margin-bottom:.75rem;display:block;opacity:.35}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="app-header">
+    <h1>&#128197; Gerador de Escalas de Datas</h1>
+    <p>Gere escalas por período com extras e validação automática</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-btn-gen" onclick="switchTab('gen')">Gerador</button>
+    <button class="tab" id="tab-btn-hist" onclick="switchTab('hist')">Histórico</button>
+  </div>
+
+  <div id="pane-gen" class="tab-content active">
+    <div class="form-grid">
+      <div class="field">
+        <label class="field-label">Mês</label>
+        <select id="inp-month" onchange="handleMonthChange()">
+          <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+          <option value="3">Março</option><option value="4">Abril</option>
+          <option value="5">Maio</option><option value="6">Junho</option>
+          <option value="7">Julho</option><option value="8">Agosto</option>
+          <option value="9">Setembro</option><option value="10">Outubro</option>
+          <option value="11">Novembro</option><option value="12">Dezembro</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">Ano</label>
+        <input type="number" id="inp-year" min="2020" max="2099">
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">Período</label>
+      <select id="inp-period">
+        <option value="01-15">01 a 15</option>
+        <option value="16-fim">16 ao fim do mês</option>
+        <option value="01-25">01 a 25</option>
+        <option value="26-fim">26 ao fim do mês</option>
+        <option value="mensal">Mensal</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="field-label">Escala</label>
+      <select id="inp-scale" onchange="onScaleChange()">
+        <option value="s1">Segunda, Quarta, Sexta</option>
+        <option value="s2">Terça, Quinta, Sábado</option>
+        <option value="s3">Segunda, Quarta, Sexta, Sábado</option>
+        <option value="s4">Terça, Quarta, Quinta, Sábado</option>
+        <option value="s5">Segunda, Terça, Quinta, Sábado</option>
+        <option value="custom">Personalizado</option>
+      </select>
+    </div>
+
+    <div class="field" id="custom-wrap" style="display:none">
+      <label class="field-label">Dias da escala personalizada</label>
+      <div class="custom-days-wrap">
+        <div class="custom-days-grid">
+          <label class="day-pill"><input type="checkbox" id="day-1"> Segunda</label>
+          <label class="day-pill"><input type="checkbox" id="day-2"> Terça</label>
+          <label class="day-pill"><input type="checkbox" id="day-3"> Quarta</label>
+          <label class="day-pill"><input type="checkbox" id="day-4"> Quinta</label>
+          <label class="day-pill"><input type="checkbox" id="day-5"> Sexta</label>
+          <label class="day-pill"><input type="checkbox" id="day-6"> Sábado</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">Quantidade de extras</label>
+      <input type="number" id="inp-extras" value="2" min="0" style="max-width:160px">
+    </div>
+
+    <button class="btn-primary" onclick="generate()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Gerar Escala
+    </button>
+
+    <div id="result-section" style="display:none"></div>
+  </div>
+
+<div id="pane-hist" class="tab-content">
+
+  <div style="margin-bottom:16px">
+    <button class="btn-copy" onclick="clearHistory()">
+      🗑️ Limpar histórico
+    </button>
+  </div>
+
+  <div id="hist-content">
+      <div class="empty-state">
+        <span class="empty-icon">&#128203;</span>
+        <p style="font-size:14px">Nenhuma escala gerada ainda.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DAY_ABB=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const SCALES={
+  s1:{label:'Segunda, Quarta, Sexta',days:[1,3,5]},
+  s2:{label:'Terça, Quinta, Sábado',days:[2,4,6]},
+  s3:{label:'Segunda, Quarta, Sexta, Sábado',days:[1,3,5,6]},
+  s4:{label:'Terça, Quarta, Quinta, Sábado',days:[2,3,4,6]},
+  s5:{label:'Segunda, Terça, Quinta, Sábado',days:[1,2,4,6]},
+  custom:{label:'Personalizado',days:[]}
+};
+const PERIODS={
+  '01-15':{label:'01 a 15',fn:(y,m)=>[1,15]},
+  '16-fim':{label:'16 ao fim',fn:(y,m)=>[16,dim(y,m)]},
+  '01-25':{label:'01 a 25',fn:(y,m)=>[1,25]},
+  '26-fim':{label:'26 ao fim',fn:(y,m)=>[26,dim(y,m)]},
+  'mensal':{label:'Mensal',fn:(y,m)=>[1,dim(y,m)]}
+};
+
+const t=new Date();
+const CUR_M=t.getMonth()+1, CUR_Y=t.getFullYear();
+
+function dim(y,m){return new Date(y,m,0).getDate();}
+
+function init(){
+  document.getElementById('inp-month').value=CUR_M;
+  document.getElementById('inp-year').value=CUR_Y;
+}
+
+function handleMonthChange(){
+  const m=Number(document.getElementById('inp-month').value);
+  document.getElementById('inp-year').value=(CUR_M===12&&m===1)?CUR_Y+1:CUR_Y;
+}
+
+function onScaleChange(){
+  document.getElementById('custom-wrap').style.display=
+    document.getElementById('inp-scale').value==='custom'?'block':'none';
+}
+
+function getCustomDays(){
+  return [1,2,3,4,5,6].filter(i=>document.getElementById('day-'+i).checked);
+}
+
+function fmtLine(days){
+  if(!days.length) return '—';
+
+  const padded = days.map(d => String(d).padStart(2, '0'));
+
+  if(padded.length === 1) return padded[0];
+
+  return padded.slice(0, -1).join(',') + ' E ' + padded[padded.length - 1];
+}
+
+function switchTab(id){
+  ['gen','hist'].forEach(t=>{
+    document.getElementById('pane-'+t).classList.toggle('active',t===id);
+    document.getElementById('tab-btn-'+t).classList.toggle('active',t===id);
+  });
+  if(id==='hist') renderHistory();
+}
+
+function generate(){
+  const month=Number(document.getElementById('inp-month').value);
+  const year=Number(document.getElementById('inp-year').value);
+  const period=document.getElementById('inp-period').value;
+  const scaleId=document.getElementById('inp-scale').value;
+  const extrasReq=Math.max(0,Number(document.getElementById('inp-extras').value)||0);
+
+  const [start,end]=PERIODS[period].fn(year,month);
+  const scaleDays=scaleId==='custom'?getCustomDays():[...SCALES[scaleId].days];
+
+  // Classify each day
+const scheduled = [];
+const extPool = [];
+
+for (let d = start; d <= end; d++) {
+  const dow = new Date(year, month - 1, d).getDay();
+
+  // skip Sundays
+  if (dow === 0) continue;
+
+  if (scaleDays.includes(dow)) {
+    scheduled.push(d);
+  } else {
+    extPool.push(d);
+  }
+
+}
+
+  const numExtras=Math.min(extrasReq,extPool.length);
+  const extras=extPool.slice(0,numExtras);
+
+  const all=[...scheduled,...extras].sort((a,b)=>a-b);
+
+  // Validation
+  const noSun=all.every(d=>new Date(year,month-1,d).getDay()!==0);
+  const inRange=all.every(d=>d>=start&&d<=end);
+  const noDup=new Set(all).size===all.length;
+  const cntOk=all.length===(scheduled.length+extras.length);
+  const extLim=extras.length===Math.min(extrasReq,extPool.length);
+
+  const checks=[
+    {ok:noSun, text: noSun?'Nenhum domingo incluído':'❌ Domingo detectado na escala!'},
+    {ok:inRange, text: inRange?`Todas as datas dentro do período (${start}–${end})`:`❌ Data fora do período detectada!`},
+    {ok:noDup, text: noDup?'Sem datas duplicadas':'❌ Duplicatas detectadas!'},
+    {ok:cntOk, text: cntOk?`Contagem: ${scheduled.length} escala + ${extras.length} extras = ${all.length}`:'❌ Erro na contagem'},
+    {ok:extLim, text: extPool.length<extrasReq
+      ?`Extras limitados ao disponível: ${extras.length} de ${extrasReq} solicitados`
+      :`Extras corretos: ${extras.length} de ${extrasReq} solicitados`}
+  ];
+
+  const allOk=checks.filter(c=>!c.ok).length===0;
+
+  // Scale label
+  const scaleLbl=scaleId==='custom'
+    ?(scaleDays.length?'Personalizado: '+scaleDays.map(d=>DAY_ABB[d]).join(', '):'Personalizado (nenhum dia)')
+    :SCALES[scaleId].label;
+
+  const entry={
+    year,month,period,scaleId,scaleDays:[...scaleDays],
+    scheduled,extras,all,
+    monthKey:`${year}-${String(month).padStart(2,'0')}`,
+    scaleLabel:scaleLbl,
+    periodLabel:PERIODS[period].label,
+    key:`${year}-${month}-${period}-${scaleId}-${JSON.stringify(scaleDays)}-${JSON.stringify(all)}`
+  };
+
+  const hist=loadHistory();
+  if(!hist.some(h=>h.key===entry.key)){
+    hist.unshift(entry);
+    saveHistory(hist);
+  }
+
+  renderResult(entry,checks,allOk);
+
+}
+
+function renderResult(r,checks,allOk){
+  const sec=document.getElementById('result-section');
+  const dateLine=fmtLine(r.all);
+  const hasExt=r.extras.length>0;
+  const allOkIcon=allOk?'&#10003;':'&#9888;';
+  const allOkColor=allOk?'#16a34a':'#d97706';
+
+  let chipsHtml=r.all.map(d=>{
+    const cls=r.extras.includes(d)?'chip-e':'chip-s';
+    return `<span class="chip ${cls}">${d}</span>`;
+  }).join('');
+
+  let legendHtml=`<div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#dbeafe;border:1px solid #bfdbfe"></div>Escala (${r.scheduled.length})</div>`;
+  if(hasExt) legendHtml+=`<div class="leg-item"><div class="leg-dot" style="background:#fef3c7;border:1px solid #fde68a"></div>Extras (${r.extras.length})</div>`;
+  legendHtml+='</div>';
+
+  let valHtml=checks.map(c=>`<div class="val-row">
+    <span class="${c.ok?'ico-ok':'ico-err'}">${c.ok?'✓':'✗'}</span>
+    <span class="${c.ok?'txt-ok':'txt-err'}">${c.text}</span>
+  </div>`).join('');
+
+  sec.innerHTML=`
+  <div class="result-wrap">
+    <div class="result-header">
+      <span class="badge badge-gray">&#128197; ${MONTHS[r.month-1]} ${r.year}</span>
+      <span class="badge badge-blue">${r.periodLabel}</span>
+      <span class="badge badge-teal">${r.scaleLabel}</span>
+    </div>
+    <div class="result-body">
+      <div class="stats-row">
+        <div class="stat"><div class="stat-num">${r.all.length}</div><div class="stat-label">Total</div></div>
+        <div class="stat"><div class="stat-num">${r.scheduled.length}</div><div class="stat-label">Escala</div></div>
+        <div class="stat"><div class="stat-num">${r.extras.length}</div><div class="stat-label">Extras</div></div>
+      </div>
+
+      <div class="validation">
+        <div class="val-header" style="color:${allOkColor}">
+          <span>${allOkIcon}</span>
+          <span>Validação${allOk?' — tudo certo':' — atenção nos itens abaixo'}</span>
+        </div>
+        ${valHtml}
+      </div>
+
+      <div class="date-line-box">
+        <div class="date-line-lbl">Datas geradas</div>
+        <div class="date-line-val" id="date-line-out">${dateLine}</div>
+      </div>
+
+      <div class="chips-wrap">${chipsHtml}</div>
+      ${legendHtml}
+
+      <button class="btn-copy" id="copy-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copiar datas
+      </button>
+    </div>
+  </div>`;
+  sec.style.display='block';
+
+  document.getElementById('copy-btn').addEventListener('click', () => {
+  doCopy(dateLine);
+});
+
+}
+
+function doCopy(text){
+  const done=()=>{
+    const b=document.getElementById('copy-btn');
+    if(!b) return;
+    b.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Copiado!';
+    b.classList.add('ok');
+    setTimeout(()=>{
+      b.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copiar datas';
+      b.classList.remove('ok');
+    },2300);
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
+  } else { fallbackCopy(text,done); }
+}
+
+function fallbackCopy(text,cb){
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.focus();ta.select();
+  try{document.execCommand('copy');cb();}catch(e){}
+  document.body.removeChild(ta);
+}
+
+function renderHistory(){
+  const hist=loadHistory();
+  const el=document.getElementById('hist-content');
+  if(!hist.length){
+    el.innerHTML='<div class="empty-state"><span class="empty-icon">&#128203;</span><p style="font-size:14px">Nenhuma escala gerada ainda.</p></div>';
+    return;
+  }
+  const byM={};
+  hist.forEach(h=>{if(!byM[h.monthKey])byM[h.monthKey]=[];byM[h.monthKey].push(h);});
+  const keys=Object.keys(byM).sort((a,b)=>b.localeCompare(a));
+  let html='';
+  keys.forEach(mk=>{
+    const [y,m]=mk.split('-');
+    html+=`<div class="hist-month"><div class="hist-month-title">&#128197; ${MONTHS[parseInt(m)-1]} ${y}</div>`;
+    byM[mk].forEach(e=>{
+      html+=`<div class="hist-card">
+        <div class="hist-badges">
+          <span class="badge badge-blue">${e.periodLabel}</span>
+          <span class="badge badge-teal">${e.scaleLabel}</span>
+          <span class="badge badge-gray">${e.all.length} datas</span>
+        </div>
+        <div class="hist-dates">${fmtLine(e.all)}</div>
+      </div>`;
+    });
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+function loadHistory(){
+  try{const d=localStorage.getItem('esc_hist_v4');return d?JSON.parse(d):[];}catch(e){return [];}
+}
+function saveHistory(h){
+  try{localStorage.setItem('esc_hist_v4',JSON.stringify(h));}catch(e){}
+}
+function clearHistory(){
+  const ok = confirm('Deseja realmente apagar todo o histórico?');
+
+  if(!ok) return;
+
+  localStorage.removeItem('esc_hist_v4');
+
+  renderHistory();
+
+}
+
+init();
+
+</script>
+<footer>
+    <div class="footer-content">
+        <p>2026. Feito por Gustavo de Oliveira Rios</p>
+    </div>
+</footer>
+</body>
+</html>
